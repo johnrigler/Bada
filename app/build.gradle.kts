@@ -132,7 +132,9 @@ android {
 
     buildTypes {
         debug {
+            // Keep Dev installs side-by-side with production and visually distinct.
             applicationIdSuffix = ".debug"
+            versionNameSuffix = ".dev"
             isDebuggable = true
         }
         release {
