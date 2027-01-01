@@ -133,6 +133,8 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // Keep Dev installs visually distinct from production.
+            versionNameSuffix = ".dev"
             isDebuggable = true
         }
         release {
