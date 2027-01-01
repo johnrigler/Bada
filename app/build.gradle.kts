@@ -77,8 +77,8 @@ android {
             libs.versions.targetSdk
                 .get()
                 .toInt()
-        versionCode = 2027010101
-        versionName = "20270101.01"
+        versionCode = 2026112301
+        versionName = "20261123.01"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -132,7 +132,9 @@ android {
 
     buildTypes {
         debug {
+            // Keep Dev installs side-by-side with production and visually distinct.
             applicationIdSuffix = ".debug"
+            versionNameSuffix = ".dev"
             isDebuggable = true
         }
         release {
@@ -151,29 +153,16 @@ android {
 
     testOptions {
         unitTests {
-            // AppThemeInflationTest inflates every layout under every app
-            // theme with Robolectric, which needs the merged resources.
             isIncludeAndroidResources = true
-            // Those passes (also with wallpaper colors) plus a second
-            // Robolectric SDK (28, for the pre-Android 12 theme test) do not
-            // fit Gradle's default 512 MB test heap.
             all { it.maxHeapSize = "1g" }
         }
     }
 
     buildFeatures {
         viewBinding = true
-        // BuildConfig is opt-in on AGP 8+; UpdateRepository reads
-        // BuildConfig.VERSION_NAME to compare the installed app against
-        // the latest GitHub release tag, and the distribution flavors'
-        // flags (see productFlavors) live there, so it needs to be generated.
         buildConfig = true
     }
 
-    // Do not embed the encrypted dependency-metadata block in the APK signing
-    // block or AAB: only Google Play can read it, and F-Droid flags it as an
-    // opaque blob that breaks reproducible-build verification.
-    // https://f-droid.org/docs/Reproducible_Builds/
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -190,11 +179,6 @@ android.applicationVariants.configureEach {
         mergedFlavor.versionName
             ?: error("Release APK filename requires a versionName.")
 
-    // The github flavor keeps the exact `<applicationId>-<versionName>.apk`
-    // name release.yml uploads and UpdateApkAssets matches. The fdroid flavor
-    // gets a `-fdroid` suffix so a local `assembleRelease` (which now builds
-    // both flavors) never yields two identically named APKs; F-Droid's build
-    // server ignores the filename.
     val flavorSuffix = if (flavorName == "github") "" else "-$flavorName"
 
     outputs.configureEach {
@@ -215,47 +199,13 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.fragment.ktx)
-    // Spring physics (SpringAnimation) for the landscape nav pill's
-    // elastic drag-follow selection (ElasticBottomNavigationView).
     implementation(libs.androidx.dynamicanimation)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
-
-    // Material Components for Android — provides BottomNavigationView for
-    // the in-app bottom-nav between the Send/Receive tab and the Settings
-    // tab in MainActivity. The activity theme uses the
-    // MaterialComponents.*.Bridge variant so existing AppCompat-based
-    // widgets keep working unchanged.
     implementation(libs.material)
-
-    // ZXing core — pure-Java QR encoder used to render the Quick Share QR
-    // URL as a scannable bitmap on ShowQrActivity (#84). Only the encoder
-    // (`QRCodeWriter`) is pulled in; the Android camera/scanner side of
-    // ZXing (`zxing-android-embedded`) is intentionally not used.
     implementation(libs.zxing.core)
-
-    // CameraX — camera preview and frame analysis for the receiver-side QR
-    // scanner (ScanQrActivity, #20): scanning a sender's Quick Share QR code
-    // without Play services. ZXing core (above) decodes the frames.
-    implementation(libs.androidx.camera.camera2)
-    implementation(libs.androidx.camera.lifecycle)
-    implementation(libs.androidx.camera.view)
-
-    // WorkManager — runs the automatic update check (UpdateCheckWorker): a
-    // 6-hourly PeriodicWork, scheduled in BadaApplication.onCreate, that polls
-    // GitHub Releases and posts an "update available" notification. WorkManager
-    // persists the schedule across reboots with no user action.
     implementation(libs.androidx.work.runtime.ktx)
-
-    // NOTE: the self-ADB Wi-Fi stack (libadb-android + Conscrypt + BouncyCastle)
-    // was MOVED OUT of :app into :radio-helper. The radios are toggled by the
-    // standalone helper APK (which targets API 28 for the legacy capability and
-    // self-starts on boot); :app reaches it through the helper's RadioService,
-    // so the ADB client must NOT live here. See radio-helper/build.gradle.kts.
-
     testImplementation(libs.junit4)
-    // Robolectric runs AppThemeInflationTest (every layout x every app theme
-    // x day/night) on the JVM. JUnit4 runner, like the rest of :app's tests.
     testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
